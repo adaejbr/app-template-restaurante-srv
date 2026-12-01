@@ -97,7 +97,7 @@ public class FuncionarioService {
      * Quando a senha não é informada (nula ou em branco), preserva o hash atual.
      */
     @Transactional
-    @Auditable(acao = "FUNCIONARIO_ATUALIZAR")
+    @Auditable(acao = "FUNCIONARIO_ATUALIZAR", entidade = "FUNCIONARIO")
     public FuncionarioResponse atualizar(Integer id, FuncionarioUpdateRequest request) {
         Funcionario funcionario = funcionarioRepository.findDetalhadoById(id)
                 .orElseThrow(FuncionarioNaoEncontradoException::new);

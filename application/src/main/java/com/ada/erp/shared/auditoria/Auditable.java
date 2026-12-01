@@ -12,4 +12,7 @@ public @interface Auditable {
 
     /** Nome da acao registrada; vazio usa a assinatura do metodo. */
     String acao() default "";
+
+    /** Entidade afetada pela escrita. */
+    String entidade();
 }
