@@ -1,2 +1,2 @@
-/** Auditoria transversal; a AUDIT-03 substitui este registro minimo. */
+/** Auditoria transversal das operacoes de escrita. */
 package com.ada.erp.shared.auditoria;

@@ -29,6 +29,17 @@ Não use test em produção. O perfil local anterior é legado; use dev para exe
 Flyway valida checksums e proíbe clean. V1 e V2 não foram editadas;
 V3 cria `usuarios`, entidade já existente que impedia o startup com validate.
 
+## Auditoria das escritas
+
+A tabela `audit_log` recebe registros somente quando a operação é executada por
+um método anotado com `@Auditable`. A auditoria não intercepta automaticamente
+todas as escritas no banco; métodos sem essa anotação não geram registros. Para
+auditar uma nova operação, anote o método de serviço com `@Auditable` e informe
+a ação e a entidade afetada.
+
+O registro contém ação, entidade, ID da entidade, usuário autenticado e timestamp.
+Ele não armazena os valores anteriores ou novos dos campos gravados.
+
 ## Executar com MySQL local
 
 Na raiz, configure .env conforme docker-compose.yml. Exporte DB_PASSWORD e use
@@ -51,6 +62,24 @@ $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
 É necessário JDK 25. JWT_SECRET é obrigatória em dev e prod, sem valor padrão;
 use uma chave própria para cada ambiente. Em prod, configure
 SPRING_PROFILES_ACTIVE=prod e todas as credenciais no ambiente. Não versione as chaves.
+
+## Acessar Swagger e Adminer
+
+Com a aplicação iniciada pelo comando acima, abra o Swagger em
+`http://localhost:8080/swagger-ui/index.html`. A especificação OpenAPI está em
+`http://localhost:8080/v3/api-docs`. Para testar endpoints protegidos, execute
+`POST /api/auth/login`, copie o JWT da resposta e use **Authorize** no Swagger.
+
+Para consultar o banco pelo navegador, inicie MySQL e Adminer a partir da raiz
+do repositório:
+
+```powershell
+docker compose up -d mysql adminer
+```
+
+Abra `http://localhost:8082` e entre no Adminer com sistema `MySQL`, servidor
+`mysql`, usuário `DB_USER`, senha `DB_PASSWORD` e banco `DB_NAME` do `.env`.
+Use o nome do servidor `mysql` porque o Adminer acessa o banco pela rede do Docker.
 
 ## Validar
 
