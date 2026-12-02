@@ -213,7 +213,7 @@ public class FuncionarioService {
      * alterando seu status para INATIVO sem remover o registro do banco.
      */
     @Transactional
-    @Auditable(acao = "FUNCIONARIO_DESATIVAR")
+    @Auditable(acao = "FUNCIONARIO_DESATIVAR", entidade = "FUNCIONARIO")
     public void desativar(Integer id) {
         Funcionario funcionario = funcionarioRepository.findById(id)
                 .orElseThrow(FuncionarioNaoEncontradoException::new);
