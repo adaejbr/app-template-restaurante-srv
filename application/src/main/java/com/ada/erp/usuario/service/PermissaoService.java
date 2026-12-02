@@ -35,7 +35,7 @@ public class PermissaoService {
     }
 
     @Transactional
-    @Auditable(acao = "PERMISSAO_CRIAR")
+    @Auditable(acao = "PERMISSAO_CRIAR", entidade = "PERMISSAO")
     public PermissaoResponse criar(PermissaoCreateRequest request) {
         if (repository.existsByChave(request.chave())) {
             throw new PermissaoDuplicadaException();
@@ -63,7 +63,7 @@ public class PermissaoService {
     }
 
     @Transactional
-    @Auditable(acao = "PERMISSAO_ATUALIZAR")
+    @Auditable(acao = "PERMISSAO_ATUALIZAR", entidade = "PERMISSAO")
     public PermissaoResponse atualizar(Integer id, PermissaoUpdateRequest request) {
         Permissao permissao = buscarEntidade(id);
         if (request.chave() != null && !request.chave().equals(permissao.getChave())) {
@@ -76,7 +76,7 @@ public class PermissaoService {
     }
 
     @Transactional
-    @Auditable(acao = "PERMISSAO_EXCLUIR")
+    @Auditable(acao = "PERMISSAO_EXCLUIR", entidade = "PERMISSAO")
     public void excluir(Integer id) {
         Permissao permissao = buscarEntidade(id);
         if (permissaoCargoRepository.existsByIdPermissao(id)) {

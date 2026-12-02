@@ -60,7 +60,7 @@ public class CargoPermissaoService {
     }
 
     @Transactional
-    @Auditable(acao = "CARGO_PERMISSOES_ATUALIZAR")
+    @Auditable(acao = "CARGO_PERMISSOES_ATUALIZAR", entidade = "CARGO")
     public Cargo atualizarPermissoes(Integer idCargo, List<Integer> idsPermissoes) {
         Cargo cargo = buscarCargo(idCargo);
         Set<Integer> desejados = new LinkedHashSet<>(idsPermissoes);
