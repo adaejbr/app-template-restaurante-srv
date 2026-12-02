@@ -82,7 +82,7 @@ public class FuncionarioService {
     }
 
     @Transactional
-    @Auditable(acao = "FUNCIONARIO_CRIAR")
+    @Auditable(acao = "FUNCIONARIO_CRIAR", entidade = "FUNCIONARIO")
     public FuncionarioResponse criar(@Valid FuncionarioCreateRequest request) {
         // Serializa cadastros na mesma cidade antes de consultar CPF, login e endereco.
         Cidade cidade = cidadeRepository.findByIdForUpdate(request.endereco().idCidade())
