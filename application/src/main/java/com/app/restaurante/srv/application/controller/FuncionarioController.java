@@ -45,7 +45,7 @@ public class FuncionarioController {
         @ApiResponse(responseCode = "400", description = "Dados inválidos"),
         @ApiResponse(responseCode = "401", description = "Não autenticado"),
         @ApiResponse(responseCode = "403", description = "Sem permissão para cadastrar"),
-        @ApiResponse(responseCode = "404", description = "Endereço não encontrado"),
+        @ApiResponse(responseCode = "404", description = "Cidade não encontrada"),
         @ApiResponse(responseCode = "409", description = "CPF ou e-mail já cadastrado")
     })
     public FuncionarioResponse criar(@Valid @RequestBody FuncionarioCreateRequest request) {

@@ -4,22 +4,25 @@ import com.ada.erp.cargo.exception.CargoNaoEncontradoException;
 import com.ada.erp.shared.auditoria.Auditable;
 import com.app.restaurante.srv.application.core.entity.Cargo;
 import com.app.restaurante.srv.application.core.entity.CargoFuncionario;
+import com.app.restaurante.srv.application.core.entity.Cidade;
 import com.app.restaurante.srv.application.core.entity.Endereco;
 import com.app.restaurante.srv.application.core.entity.Funcionario;
 import com.app.restaurante.srv.application.core.entity.Perfil;
 import com.app.restaurante.srv.application.core.filter.PageResponse;
 import com.app.restaurante.srv.application.core.filter.PageableFactory;
 import com.app.restaurante.srv.application.dto.FuncionarioCreateRequest;
+import com.app.restaurante.srv.application.dto.FuncionarioCreateRequest.EnderecoRequest;
 import com.app.restaurante.srv.application.dto.FuncionarioFilter;
 import com.app.restaurante.srv.application.dto.FuncionarioListResponse;
 import com.app.restaurante.srv.application.dto.FuncionarioResponse;
 import com.app.restaurante.srv.application.dto.FuncionarioUpdateRequest;
+import com.app.restaurante.srv.application.exception.CidadeNaoEncontradaException;
 import com.app.restaurante.srv.application.exception.CpfDuplicadoException;
-import com.app.restaurante.srv.application.exception.EnderecoNaoEncontradoException;
 import com.app.restaurante.srv.application.exception.FuncionarioNaoEncontradoException;
 import com.app.restaurante.srv.application.exception.LoginDuplicadoException;
 import com.app.restaurante.srv.application.infra.repository.CargoFuncionarioRepository;
 import com.app.restaurante.srv.application.infra.repository.CargoRepository;
+import com.app.restaurante.srv.application.infra.repository.CidadeRepository;
 import com.app.restaurante.srv.application.infra.repository.EnderecoRepository;
 import com.app.restaurante.srv.application.infra.repository.FuncionarioRepository;
 import com.app.restaurante.srv.application.infra.repository.PerfilRepository;
@@ -53,6 +56,7 @@ public class FuncionarioService {
     private final FuncionarioRepository funcionarioRepository;
     private final PerfilRepository perfilRepository;
     private final EnderecoRepository enderecoRepository;
+    private final CidadeRepository cidadeRepository;
     private final CargoRepository cargoRepository;
     private final CargoFuncionarioRepository cargoFuncionarioRepository;
     private final PasswordEncoder passwordEncoder;
@@ -62,6 +66,7 @@ public class FuncionarioService {
             FuncionarioRepository funcionarioRepository,
             PerfilRepository perfilRepository,
             EnderecoRepository enderecoRepository,
+            CidadeRepository cidadeRepository,
             CargoRepository cargoRepository,
             CargoFuncionarioRepository cargoFuncionarioRepository,
             PasswordEncoder passwordEncoder,
@@ -69,6 +74,7 @@ public class FuncionarioService {
         this.funcionarioRepository = funcionarioRepository;
         this.perfilRepository = perfilRepository;
         this.enderecoRepository = enderecoRepository;
+        this.cidadeRepository = cidadeRepository;
         this.cargoRepository = cargoRepository;
         this.cargoFuncionarioRepository = cargoFuncionarioRepository;
         this.passwordEncoder = passwordEncoder;
@@ -78,6 +84,9 @@ public class FuncionarioService {
     @Transactional
     @Auditable(acao = "FUNCIONARIO_CRIAR")
     public FuncionarioResponse criar(@Valid FuncionarioCreateRequest request) {
+        // Serializa cadastros na mesma cidade antes de consultar CPF, login e endereco.
+        Cidade cidade = cidadeRepository.findByIdForUpdate(request.endereco().idCidade())
+                .orElseThrow(CidadeNaoEncontradaException::new);
         String cpf = request.cpf().replace(".", "").replace("-", "");
         String cpfComMascara = "%s.%s.%s-%s".formatted(
                 cpf.substring(0, 3), cpf.substring(3, 6), cpf.substring(6, 9), cpf.substring(9));
@@ -85,8 +94,7 @@ public class FuncionarioService {
         validarCpfUnico(cpfComMascara, null);
         validarLoginUnico(request.email(), null);
 
-        Endereco endereco = enderecoRepository.findById(request.enderecoId())
-                .orElseThrow(EnderecoNaoEncontradoException::new);
+        Endereco endereco = buscarOuCadastrarEndereco(request.endereco(), cidade);
         Perfil perfil = Perfil.builder()
                 .nome(request.nome().trim())
                 .cpf(cpf)
@@ -117,6 +125,19 @@ public class FuncionarioService {
             }
             throw exception;
         }
+    }
+
+    private Endereco buscarOuCadastrarEndereco(EnderecoRequest dados, Cidade cidade) {
+        String logradouro = dados.logradouro().strip();
+        String numero = dados.numero().strip();
+        return enderecoRepository.findFirstByCidadeIdAndLogradouroIgnoreCaseAndNumeroIgnoreCaseOrderByIdAsc(
+                cidade.getId(), logradouro, numero)
+                .orElseGet(() -> enderecoRepository.save(Endereco.builder()
+                        .logradouro(logradouro)
+                        .numero(numero)
+                        .referencia(dados.referencia())
+                        .cidade(cidade)
+                        .build()));
     }
 
     @Transactional(readOnly = true)
