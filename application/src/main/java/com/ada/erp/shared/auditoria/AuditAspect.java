@@ -11,15 +11,17 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-/**
- * Registro minimo de auditoria para metodos anotados com {@link Auditable}.
- * Loga somente apos sucesso; o modelo persistido fica com a AUDIT-03.
- */
+/** Persiste auditoria para metodos anotados com {@link Auditable}, somente apos sucesso. */
 @Aspect
 @Component
 public class AuditAspect {
 
     private static final Logger LOG = LoggerFactory.getLogger(AuditAspect.class);
+    private final AuditLogRepository auditLogRepository;
+
+    public AuditAspect(AuditLogRepository auditLogRepository) {
+        this.auditLogRepository = auditLogRepository;
+    }
 
     @Around("@annotation(auditable)")
     public Object registrar(ProceedingJoinPoint joinPoint, Auditable auditable) throws Throwable {
@@ -27,28 +29,54 @@ public class AuditAspect {
         String acao = auditable.acao().isBlank()
                 ? joinPoint.getSignature().toShortString()
                 : auditable.acao();
-        LOG.info("auditoria acao={} entidadeId={} usuario={}", acao, extrairId(resultado), autor());
+        Long entidadeId = extrairId(resultado);
+        if (entidadeId == null) {
+            entidadeId = extrairId(joinPoint.getArgs());
+        }
+        String usuario = usuarioAtual();
+        auditLogRepository.save(new AuditLog(acao, auditable.entidade(), entidadeId, usuario));
+        LOG.info("auditoria acao={} entidade={} entidadeId={} usuario={}",
+                acao, auditable.entidade(), entidadeId, usuario);
         return resultado;
     }
 
-    /** Login de quem executou a acao; a persistencia com id e IP fica com a AUDIT-02. */
-    private String autor() {
-        Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
-        return autenticacao == null ? null : autenticacao.getName();
-    }
-
-    private Object extrairId(Object resultado) {
+    private Long extrairId(Object resultado) {
         if (resultado == null) {
             return null;
         }
         for (String nome : List.of("getId", "id")) {
             try {
                 Method metodo = resultado.getClass().getMethod(nome);
-                return metodo.invoke(resultado);
+                Object id = metodo.invoke(resultado);
+                if (id instanceof Number number) {
+                    return number.longValue();
+                }
             } catch (ReflectiveOperationException exception) {
                 // Tenta o proximo nome de acesso ao id.
             }
         }
+        if (resultado instanceof Number number) {
+            return number.longValue();
+        }
         return null;
+    }
+
+    private Long extrairId(Object[] argumentos) {
+        for (Object argumento : argumentos) {
+            Long id = extrairId(argumento);
+            if (id != null) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private String usuarioAtual() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            return null;
+        }
+        return authentication.getName();
     }
 }

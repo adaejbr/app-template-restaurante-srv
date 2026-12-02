@@ -2,8 +2,11 @@ package com.app.restaurante.srv.application.controller;
 
 import com.app.restaurante.srv.application.core.filter.PageResponse;
 import com.app.restaurante.srv.application.dto.AlterarSenhaFuncionarioRequest;
+import com.app.restaurante.srv.application.dto.FuncionarioCreateRequest;
 import com.app.restaurante.srv.application.dto.FuncionarioFilter;
 import com.app.restaurante.srv.application.dto.FuncionarioListResponse;
+import com.app.restaurante.srv.application.dto.FuncionarioResponse;
+import com.app.restaurante.srv.application.dto.FuncionarioUpdateRequest;
 import com.app.restaurante.srv.application.service.FuncionarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,13 +20,16 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Controller REST de funcionários: listagem paginada e alteração de senha por gerente.
+ * Controller REST para listagem paginada e manutenção de funcionários,
+ * incluindo a alteração de senha por gerente.
  */
 @RestController
 @RequestMapping("/api/funcionarios")
@@ -35,6 +41,22 @@ public class FuncionarioController {
         this.funcionarioService = funcionarioService;
     }
 
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('FUNCIONARIOS_CRIAR')")
+    @Operation(summary = "Cadastrar funcionário")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Funcionário cadastrado"),
+        @ApiResponse(responseCode = "400", description = "Dados inválidos"),
+        @ApiResponse(responseCode = "401", description = "Não autenticado"),
+        @ApiResponse(responseCode = "403", description = "Sem permissão para cadastrar"),
+        @ApiResponse(responseCode = "404", description = "Cidade não encontrada"),
+        @ApiResponse(responseCode = "409", description = "CPF ou e-mail já cadastrado")
+    })
+    public FuncionarioResponse criar(@Valid @RequestBody FuncionarioCreateRequest request) {
+        return funcionarioService.criar(request);
+    }
+
     @GetMapping
     @Operation(summary = "Listar funcionários com busca textual, filtro por status e paginação")
     @ApiResponses({
@@ -43,6 +65,23 @@ public class FuncionarioController {
     })
     public PageResponse<FuncionarioListResponse> listar(@ModelAttribute FuncionarioFilter filter) {
         return funcionarioService.listar(filter);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Atualizar funcionário com senha opcional",
+            description = "Atualiza dados pessoais, login, cargo e opcionalmente a senha. "
+                    + "Quando a senha não é informada ou está em branco, o hash atual é preservado.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Funcionário atualizado com sucesso"),
+        @ApiResponse(responseCode = "400", description = "Payload inválido"),
+        @ApiResponse(responseCode = "401", description = "Não autenticado"),
+        @ApiResponse(responseCode = "404", description = "Funcionário ou cargo não encontrado"),
+        @ApiResponse(responseCode = "409", description = "CPF ou login já cadastrado para outro funcionário")
+    })
+    public FuncionarioResponse atualizar(
+            @PathVariable Integer id,
+            @Valid @RequestBody FuncionarioUpdateRequest request) {
+        return funcionarioService.atualizar(id, request);
     }
 
     @PatchMapping("/{id}/senha")

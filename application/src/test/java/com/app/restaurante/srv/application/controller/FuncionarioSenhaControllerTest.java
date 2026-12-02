@@ -90,7 +90,7 @@ class FuncionarioSenhaControllerTest {
         assertThat(passwordEncoder.matches(SENHA_ANTIGA, hashNovo)).isFalse();
         assertThat(linha.get("deve_alterar_senha")).isEqualTo(true);
 
-        assertThat(output).contains("auditoria acao=PASSWORD_CHANGE entidadeId=" + ALVO
+        assertThat(output).contains("auditoria acao=PASSWORD_CHANGE entidade=FUNCIONARIO entidadeId=" + ALVO
                 + " usuario=" + LOGIN_GERENTE);
         assertThat(output).doesNotContain(SENHA_NOVA);
     }

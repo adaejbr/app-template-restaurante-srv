@@ -60,7 +60,7 @@ public class CargoFuncionarioService {
     }
 
     @Transactional
-    @Auditable(acao = "CARGO_CRIAR")
+    @Auditable(acao = "CARGO_CRIAR", entidade = "CARGO")
     public CargoResponse criar(CargoCreateRequest request) {
         String nome = request.nome().trim();
         Setor setor = buscarSetor(request.idSetor());
@@ -81,7 +81,7 @@ public class CargoFuncionarioService {
     }
 
     @Transactional
-    @Auditable(acao = "CARGO_ATUALIZAR")
+    @Auditable(acao = "CARGO_ATUALIZAR", entidade = "CARGO")
     public CargoResponse atualizar(Integer id, CargoUpdateRequest request) {
         Cargo cargo = buscarCargoAtivo(id);
         String nome = request.nome().trim();
@@ -101,7 +101,7 @@ public class CargoFuncionarioService {
     }
 
     @Transactional
-    @Auditable(acao = "CARGO_DESATIVAR")
+    @Auditable(acao = "CARGO_DESATIVAR", entidade = "CARGO")
     public void desativar(Integer id) {
         Cargo cargo = buscarCargoAtivo(id);
         cargo.setStatus(STATUS_INATIVO);

@@ -1,10 +1,14 @@
 package com.ada.erp.shared.validation;
 
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
-import jakarta.validation.ConstraintValidator;
-import jakarta.validation.ConstraintValidatorContext;
+import java.util.regex.Pattern;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Valida {@link SenhaForte}. Cada regra violada gera a sua propria mensagem,
@@ -12,15 +16,12 @@ import jakarta.validation.ConstraintValidatorContext;
  */
 public class SenhaForteValidator implements ConstraintValidator<SenhaForte, String> {
 
-    /**
-     * Amostra de senhas mais usadas/vazadas. Lista minima: a verificacao contra
-     * uma base completa de senhas vazadas fica para uma task propria.
-     */
-    private static final Set<String> SENHAS_COMUNS = Set.of(
-            "12345678", "123456789", "1234567890", "87654321", "11111111", "00000000",
-            "password", "password1", "password123", "senha123", "senha1234", "12345678910",
-            "qwertyui", "qwerty123", "abc12345", "abcd1234", "iloveyou", "admin123",
-            "admin1234", "administrador", "mudar123", "trocar123", "restaurante", "brasil123");
+    private static final String RECURSO_SENHAS_COMUNS = "/validation/senhas-comuns.json";
+    private static final Set<String> SENHAS_COMUNS = carregarSenhasComuns();
+    private static final Pattern LETRA_MAIUSCULA = Pattern.compile("\\p{Lu}");
+    private static final Pattern LETRA_MINUSCULA = Pattern.compile("\\p{Ll}");
+    private static final Pattern NUMERO = Pattern.compile("\\p{Nd}");
+    private static final Pattern CARACTERE_ESPECIAL = Pattern.compile("[\\p{P}\\p{S}]");
 
     private int min;
     private int max;
@@ -51,7 +52,22 @@ public class SenhaForteValidator implements ConstraintValidator<SenhaForte, Stri
         if (SENHAS_COMUNS.contains(senha.toLowerCase(Locale.ROOT)) || caracteresRepetidos(senha)) {
             return violar(context, "{com.ada.erp.shared.validation.SenhaForte.comum}");
         }
+        if (!LETRA_MAIUSCULA.matcher(senha).find() || !LETRA_MINUSCULA.matcher(senha).find()
+                || !NUMERO.matcher(senha).find() || !CARACTERE_ESPECIAL.matcher(senha).find()) {
+            return violar(context, "{com.ada.erp.shared.validation.SenhaForte.composicao}");
+        }
         return true;
+    }
+
+    private static Set<String> carregarSenhasComuns() {
+        try (InputStream recurso = SenhaForteValidator.class.getResourceAsStream(RECURSO_SENHAS_COMUNS)) {
+            if (recurso == null) {
+                throw new IllegalStateException("Lista de senhas comuns ausente: " + RECURSO_SENHAS_COMUNS);
+            }
+            return Set.of(new ObjectMapper().readValue(recurso, String[].class));
+        } catch (IOException exception) {
+            throw new IllegalStateException("Nao foi possivel ler " + RECURSO_SENHAS_COMUNS, exception);
+        }
     }
 
     /** Senha formada por um unico caractere repetido, como "aaaaaaaa". */

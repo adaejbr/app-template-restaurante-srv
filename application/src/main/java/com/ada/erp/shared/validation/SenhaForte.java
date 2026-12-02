@@ -9,9 +9,8 @@ import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 
 /**
- * Forca minima de senha, alinhada ao OWASP ASVS (V2.1): comprimento minimo,
- * espacos permitidos, sem regras de composicao obrigatorias e bloqueio de
- * senhas comuns. Combine com NotNull quando o campo for obrigatorio.
+ * Valida comprimento, composicao e bloqueio de senhas comuns. Espacos sao
+ * permitidos. Combine com NotNull quando o campo for obrigatorio.
  *
  * <p>O limite em bytes existe porque o BCrypt so considera os primeiros 72
  * bytes e o encoder do Spring Security rejeita entradas maiores. Ele deixa de

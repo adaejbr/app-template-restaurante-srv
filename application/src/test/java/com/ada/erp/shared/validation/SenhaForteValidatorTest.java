@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-// Regras do @SenhaForte (FUNC-05, #67), alinhadas ao OWASP ASVS V2.1.
+// Regras do @SenhaForte: comprimento, bloqueio de senhas comuns e composicao.
 class SenhaForteValidatorTest {
 
     private static ValidatorFactory factory;
@@ -36,10 +36,8 @@ class SenhaForteValidatorTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "Cozinha-Temporaria-2026",
-        "frase longa com espacos",
-        "senhasemregrasdecomposicao",
-        "çãõéíóúçãõé",
-        "12345678a"
+        "Frase longa com espacos 1!",
+        "Çãõéíó#2026"
     })
     void aceitaSenhasFortes(String senha) {
         assertThat(validar(senha)).isEmpty();
@@ -52,8 +50,8 @@ class SenhaForteValidatorTest {
 
     @Test
     void aceitaExatamenteOsLimites() {
-        assertThat(validar("a1b2c3d4")).isEmpty();
-        assertThat(validar("a".repeat(63) + "b")).isEmpty();
+        assertThat(validar("Ab1!cd2#")).isEmpty();
+        assertThat(validar("Ab1!" + "a".repeat(60))).isEmpty();
     }
 
     @Test
@@ -69,9 +67,11 @@ class SenhaForteValidatorTest {
 
     @Test
     void rejeitaSenhaAcimaDe72BytesMesmoComPoucosCaracteres() {
-        // "çã" ocupa 4 bytes: 36 caracteres = 72 bytes (limite), 37 caracteres = 74 bytes.
-        assertThat(validar("çã".repeat(18))).isEmpty();
-        assertThat(mensagens("çã".repeat(18) + "é"))
+        // "A1!x" ocupa 4 bytes e "çã" 4 bytes: 38 caracteres = 72 bytes (limite);
+        // mais um "é" (2 bytes) passa do limite com apenas 39 caracteres.
+        String noLimite = "A1!x" + "çã".repeat(17);
+        assertThat(validar(noLimite)).isEmpty();
+        assertThat(mensagens(noLimite + "é"))
                 .containsExactly("A senha deve ter no máximo 64 caracteres e 72 bytes");
     }
 
@@ -85,6 +85,19 @@ class SenhaForteValidatorTest {
     @ValueSource(strings = {"12345678", "PASSWORD123", "Senha123", "admin123", "aaaaaaaaaa"})
     void rejeitaSenhasComunsOuPrevisiveis(String senha) {
         assertThat(mensagens(senha)).containsExactly("Senha muito comum ou previsível; escolha outra");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "frase longa com espacos",
+        "senhasemregrasdecomposicao",
+        "SEMMINUSCULA-2026",
+        "SemNumero-Cozinha",
+        "SemEspecial2026"
+    })
+    void rejeitaSenhaSemComposicaoMinima(String senha) {
+        assertThat(mensagens(senha))
+                .containsExactly("A senha deve incluir maiúscula, minúscula, número e caractere especial");
     }
 
     private Set<ConstraintViolation<Payload>> validar(String senha) {
