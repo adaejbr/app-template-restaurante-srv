@@ -1,7 +1,8 @@
 package com.app.restaurante.srv.application.service;
 
-import com.ada.erp.cargo.exception.CargoNaoEncontradoException;
 import com.ada.erp.shared.auditoria.Auditable;
+import com.ada.erp.usuario.exception.AutoAlteracaoSenhaNegadaException;
+import com.ada.erp.cargo.exception.CargoNaoEncontradoException;
 import com.app.restaurante.srv.application.core.entity.Cargo;
 import com.app.restaurante.srv.application.core.entity.CargoFuncionario;
 import com.app.restaurante.srv.application.core.entity.Cidade;
@@ -43,7 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * Serviço de gestão e listagem paginada de funcionários.
+ * Serviço de gestão, listagem paginada e administração de senha de funcionários.
  */
 @Service
 @Validated
@@ -147,6 +148,32 @@ public class FuncionarioService {
                 .findAll(FuncionarioSpecification.from(filter), pageable)
                 .map(FuncionarioListResponse::from);
         return PageResponse.from(page);
+    }
+
+    /**
+     * Gerente define uma senha temporaria para outro funcionario, sem a senha
+     * atual dele (FUNC-05, #67). O funcionario fica marcado para trocar a senha
+     * no proximo acesso, ja que o gerente passa a conhece-la.
+     *
+     * <p>O retorno e o funcionario alvo, para a auditoria registrar o id da
+     * conta afetada; quem alterou vem do contexto de seguranca.
+     *
+     * @param id         funcionario alvo
+     * @param novaSenha  senha em texto puro, ja validada pelo {@code @SenhaForte}
+     * @param loginAutor login de quem executa a acao
+     * @throws FuncionarioNaoEncontradoException alvo inexistente
+     * @throws AutoAlteracaoSenhaNegadaException alvo e o proprio autor
+     */
+    @Transactional
+    @Auditable(acao = "PASSWORD_CHANGE", entidade = "FUNCIONARIO")
+    public Funcionario alterarSenhaPorGerente(Integer id, String novaSenha, String loginAutor) {
+        Funcionario funcionario = funcionarioRepository.findById(id)
+                .orElseThrow(FuncionarioNaoEncontradoException::new);
+        if (funcionario.getLogin().equalsIgnoreCase(loginAutor)) {
+            throw new AutoAlteracaoSenhaNegadaException();
+        }
+        funcionario.definirSenhaTemporaria(passwordEncoder.encode(novaSenha));
+        return funcionarioRepository.save(funcionario);
     }
 
     private Pageable resolvePageable(FuncionarioFilter filter) {
