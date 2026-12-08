@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,10 +41,14 @@ class AuditContextoMySqlIT {
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
-
-    @Autowired
     private JdbcTemplate jdbc;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @AfterEach
+    void limparDados() {
+        limpar();
+    }
 
     @Test
     void postEmRecursoProtegidoGeraAuditLogComUsuarioIdEIp() throws Exception {
@@ -82,8 +87,6 @@ class AuditContextoMySqlIT {
         assertEquals(gerenteId, ((Number) linha.get("usuario_id")).longValue());
         assertEquals("gerente@restaurante.com", linha.get("usuario"));
         assertEquals("203.0.113.10", linha.get("ip"));
-
-        limpar();
     }
 
     private String autenticarGerente() throws Exception {
