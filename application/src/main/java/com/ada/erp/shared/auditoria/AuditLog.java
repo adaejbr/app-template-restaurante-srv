@@ -17,7 +17,8 @@ import org.hibernate.annotations.Immutable;
 @Table(name = "audit_log", indexes = {
     @Index(name = "idx_audit_log_timestamp", columnList = "timestamp"),
     @Index(name = "idx_audit_log_entidade", columnList = "entidade"),
-    @Index(name = "idx_audit_log_usuario", columnList = "usuario")
+    @Index(name = "idx_audit_log_usuario", columnList = "usuario"),
+    @Index(name = "idx_audit_log_usuario_id", columnList = "usuario_id")
 })
 public class AuditLog {
 
@@ -34,8 +35,14 @@ public class AuditLog {
     @Column(name = "entidade_id")
     private Long entidadeId;
 
+    @Column(name = "usuario_id")
+    private Long usuarioId;
+
     @Column(length = 100)
     private String usuario;
+
+    @Column(length = 45)
+    private String ip;
 
     @Column(name = "timestamp", nullable = false, updatable = false)
     private LocalDateTime timestamp;
@@ -44,10 +51,16 @@ public class AuditLog {
     }
 
     public AuditLog(String acao, String entidade, Long entidadeId, String usuario) {
+        this(acao, entidade, entidadeId, null, usuario, null);
+    }
+
+    public AuditLog(String acao, String entidade, Long entidadeId, Long usuarioId, String usuario, String ip) {
         this.acao = Objects.requireNonNull(acao);
         this.entidade = Objects.requireNonNull(entidade);
         this.entidadeId = entidadeId;
+        this.usuarioId = usuarioId;
         this.usuario = usuario;
+        this.ip = ip;
     }
 
     @PrePersist
@@ -71,8 +84,16 @@ public class AuditLog {
         return entidadeId;
     }
 
+    public Long getUsuarioId() {
+        return usuarioId;
+    }
+
     public String getUsuario() {
         return usuario;
+    }
+
+    public String getIp() {
+        return ip;
     }
 
     public LocalDateTime getTimestamp() {
