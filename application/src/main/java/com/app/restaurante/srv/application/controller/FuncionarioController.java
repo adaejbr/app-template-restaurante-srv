@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -84,6 +85,20 @@ public class FuncionarioController {
         return funcionarioService.atualizar(id, request);
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Desativar funcionário (exclusão lógica)",
+            description = "Altera o status do funcionário para INATIVO, preservando o registro no banco "
+                    + "e bloqueando novos logins.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Funcionário desativado com sucesso"),
+        @ApiResponse(responseCode = "401", description = "Não autenticado"),
+        @ApiResponse(responseCode = "404", description = "Funcionário não encontrado")
+    })
+    public void desativar(@PathVariable Integer id) {
+        funcionarioService.desativar(id);
+    }
+  
     @PatchMapping("/{id}/senha")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('FUNCIONARIOS_EDITAR')")
