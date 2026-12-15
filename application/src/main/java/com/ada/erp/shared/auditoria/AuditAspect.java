@@ -7,8 +7,6 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /** Persiste auditoria para metodos anotados com {@link Auditable}, somente apos sucesso. */
@@ -17,10 +15,10 @@ import org.springframework.stereotype.Component;
 public class AuditAspect {
 
     private static final Logger LOG = LoggerFactory.getLogger(AuditAspect.class);
-    private final AuditLogRepository auditLogRepository;
+    private final AuditService auditService;
 
-    public AuditAspect(AuditLogRepository auditLogRepository) {
-        this.auditLogRepository = auditLogRepository;
+    public AuditAspect(AuditService auditService) {
+        this.auditService = auditService;
     }
 
     @Around("@annotation(auditable)")
@@ -33,10 +31,9 @@ public class AuditAspect {
         if (entidadeId == null) {
             entidadeId = extrairId(joinPoint.getArgs());
         }
-        String usuario = usuarioAtual();
-        auditLogRepository.save(new AuditLog(acao, auditable.entidade(), entidadeId, usuario));
+        AuditLog registro = auditService.log(acao, auditable.entidade(), entidadeId);
         LOG.info("auditoria acao={} entidade={} entidadeId={} usuario={}",
-                acao, auditable.entidade(), entidadeId, usuario);
+                acao, auditable.entidade(), entidadeId, registro.getUsuario());
         return resultado;
     }
 
@@ -69,14 +66,5 @@ public class AuditAspect {
             }
         }
         return null;
-    }
-
-    private String usuarioAtual() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || "anonymousUser".equals(authentication.getPrincipal())) {
-            return null;
-        }
-        return authentication.getName();
     }
 }
